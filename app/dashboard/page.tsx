@@ -7,6 +7,8 @@ import { subjects } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
+export const dynamic = "force-dynamic";
+
 export default async function Dashboard() {
   if (!getSupabaseConfig()) {
     redirect("/login?setup=supabase");

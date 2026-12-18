@@ -4,6 +4,8 @@ import { QuizTrackingNotice } from "@/components/quiz-tracking-notice";
 import { createClient } from "@/lib/supabase/server";
 import { mixedQuizzes } from "@/lib/mixed-quizzes";
 
+export const dynamic = "force-dynamic";
+
 export default async function MixedExam() {
   const supabase = await createClient();
   const { data: attempts, error } = await supabase

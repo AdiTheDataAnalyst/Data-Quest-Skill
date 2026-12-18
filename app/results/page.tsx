@@ -5,6 +5,8 @@ import { mixedQuizzes } from "@/lib/mixed-quizzes";
 import { subjects } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 const quizTitles = new Map([
   ...mixedQuizzes.map((quiz) => [quiz.id, quiz.title] as const),
   ...subjects.map((subject) => [`subject:${subject.id}`, `${subject.name} practice`] as const),

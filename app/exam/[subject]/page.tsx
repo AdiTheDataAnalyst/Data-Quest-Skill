@@ -7,6 +7,8 @@ import { mixedQuizzes } from "@/lib/mixed-quizzes";
 import { subjects } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export default async function Exam({ params }: { params: Promise<{ subject: string }> }) {
   const { subject: routeId } = await params;
   const mixedQuiz = mixedQuizzes.find((quiz) => quiz.id === routeId);
