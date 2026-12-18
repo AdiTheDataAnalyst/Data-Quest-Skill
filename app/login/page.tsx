@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChartNoAxesColumnIncreasing, LockKeyhole } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumnIncreasing, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
@@ -11,11 +11,17 @@ export default function Login() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const configured = Boolean(getSupabaseConfig());
+
+  function getNextPath() {
+    const next = new URLSearchParams(window.location.search).get("next");
+    return next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  }
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("message") === "auth-error") {
@@ -59,14 +65,40 @@ export default function Login() {
         if (signInError) {
           setError(signInError.message);
         } else {
-          const next = new URLSearchParams(window.location.search).get("next");
-          const nextPath = next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-          router.replace(nextPath);
+          router.replace(getNextPath());
           router.refresh();
         }
       }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to complete sign-in.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signInWithGoogle() {
+    setError("");
+    setMessage("");
+
+    if (!configured) {
+      setError("Supabase is not configured. Set its URL and publishable key in .env.local, then restart the app.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", getNextPath());
+      const { error: signInError } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callbackUrl.toString() },
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+      }
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to start Google sign-in.");
     } finally {
       setBusy(false);
     }
@@ -120,16 +152,27 @@ export default function Login() {
             </div>
             <div>
               <label className="block text-xs font-bold mb-2" htmlFor="password">Password</label>
-              <input
-                id="password"
-                className="field"
-                type="password"
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                minLength={mode === "signup" ? 8 : undefined}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  className="field pr-12"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                  minLength={mode === "signup" ? 8 : undefined}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 flex items-center px-4 text-[#6b7770]"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
             {mode === "signin" && (
               <div className="text-right">
@@ -142,6 +185,20 @@ export default function Login() {
               <LockKeyhole size={16} /> {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
             </button>
           </form>
+          <div className="flex items-center gap-4 my-5 text-xs muted">
+            <span className="h-px flex-1 bg-[#e5ebe6]" />
+            <span>or</span>
+            <span className="h-px flex-1 bg-[#e5ebe6]" />
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline w-full py-3"
+            onClick={signInWithGoogle}
+            disabled={busy || !configured}
+          >
+            <span aria-hidden="true" className="font-extrabold text-[#4285f4]">G</span>
+            {busy ? "Please wait…" : "Continue with Google"}
+          </button>
           <p className="text-sm muted mt-6 text-center">
             {mode === "signin" ? "New to DataQuest? " : "Already have an account? "}
             <button
