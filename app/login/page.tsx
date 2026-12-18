@@ -95,7 +95,11 @@ export default function Login() {
       });
 
       if (signInError) {
-        setError(signInError.message);
+        setError(
+          signInError.message.toLowerCase().includes("provider is not enabled")
+            ? "Google sign-in is not enabled for this Supabase project. Enable the Google provider in Supabase Authentication settings and add your Google OAuth client credentials."
+            : signInError.message,
+        );
       }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to start Google sign-in.");
