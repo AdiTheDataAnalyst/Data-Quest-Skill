@@ -76,38 +76,6 @@ export default function Login() {
     }
   }
 
-  async function signInWithGoogle() {
-    setError("");
-    setMessage("");
-
-    if (!configured) {
-      setError("Supabase is not configured. Set its URL and publishable key in .env.local, then restart the app.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const callbackUrl = new URL("/auth/callback", window.location.origin);
-      callbackUrl.searchParams.set("next", getNextPath());
-      const { error: signInError } = await createClient().auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: callbackUrl.toString() },
-      });
-
-      if (signInError) {
-        setError(
-          signInError.message.toLowerCase().includes("provider is not enabled")
-            ? "Google sign-in is not enabled for this Supabase project. Enable the Google provider in Supabase Authentication settings and add your Google OAuth client credentials."
-            : signInError.message,
-        );
-      }
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to start Google sign-in.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function changeMode(nextMode: "signin" | "signup") {
     setMode(nextMode);
     setError("");
@@ -189,20 +157,6 @@ export default function Login() {
               <LockKeyhole size={16} /> {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
             </button>
           </form>
-          <div className="flex items-center gap-4 my-5 text-xs muted">
-            <span className="h-px flex-1 bg-[#e5ebe6]" />
-            <span>or</span>
-            <span className="h-px flex-1 bg-[#e5ebe6]" />
-          </div>
-          <button
-            type="button"
-            className="btn btn-outline w-full py-3"
-            onClick={signInWithGoogle}
-            disabled={busy || !configured}
-          >
-            <span aria-hidden="true" className="font-extrabold text-[#4285f4]">G</span>
-            {busy ? "Please wait…" : "Continue with Google"}
-          </button>
           <p className="text-sm muted mt-6 text-center">
             {mode === "signin" ? "New to DataQuest? " : "Already have an account? "}
             <button

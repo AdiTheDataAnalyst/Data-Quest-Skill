@@ -60,13 +60,3 @@ export const subjects:Subject[]=[
 {id:5,topic:"Evaluation",question:"Which metric is commonly used for regression error magnitude?",options:["Accuracy","F1-score","Mean Absolute Error","Recall"],answer:2,explanation:"MAE is the average absolute difference between actual and predicted values."},
 {id:6,topic:"Model Evaluation",question:"Why should data be split into training and test sets?",options:["To evaluate generalization on unseen data","To increase the number of features","To guarantee perfect accuracy","To remove the target variable"],answer:0,explanation:"A held-out test set estimates how well a model generalizes to unseen examples."}]}
 ];
-
-export const mixedQuestions:Question[]=[];
-for(let questionIndex=0;questionIndex<Math.max(...subjects.map(subject=>subject.questions.length));questionIndex++){
-  for(const subject of subjects){
-    const question=subject.questions[questionIndex];
-    if(question){
-      mixedQuestions.push({...question,id:mixedQuestions.length+1,subject:subject.name});
-    }
-  }
-}
