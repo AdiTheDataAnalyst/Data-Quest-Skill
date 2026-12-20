@@ -1,27 +1,28 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Medal } from "lucide-react";
-import { QuizTrackingNotice } from "@/components/quiz-tracking-notice";
 import { mixedQuizzes } from "@/lib/mixed-quizzes";
 import { subjects } from "@/lib/questions";
-import { createClient } from "@/lib/supabase/server";
 
-export const dynamic = "force-dynamic";
+type SavedAttempt = { quizId: string; score: number; totalQuestions: number; createdAt: string };
 
-const quizTitles = new Map([
+const quizTitles = new Map<string, string>([
   ...mixedQuizzes.map((quiz) => [quiz.id, quiz.title] as const),
   ...subjects.map((subject) => [`subject:${subject.id}`, `${subject.name} practice`] as const),
 ]);
 
-export default async function Results() {
-  const supabase = await createClient();
-  const { data: attempts, error } = await supabase
-    .from("quiz_attempts")
-    .select("id, quiz_id, attempt_number, score, total_questions, created_at")
-    .order("created_at", { ascending: false });
+export default function Results() {
+  const [attempts, setAttempts] = useState<SavedAttempt[] | null>(null);
 
-  if (error) {
-    return <QuizTrackingNotice detail={error.message} />;
-  }
+  useEffect(() => {
+    try {
+      setAttempts(JSON.parse(window.localStorage.getItem("dq-quiz-attempts") ?? "[]") as SavedAttempt[]);
+    } catch {
+      setAttempts([]);
+    }
+  }, []);
 
   return (
     <main className="min-h-screen py-6 sm:py-10">
@@ -36,11 +37,11 @@ export default async function Results() {
           <div>
             <div className="text-xs font-extrabold tracking-widest uppercase text-[#397653] mb-1">Your progress</div>
             <h1 className="text-3xl sm:text-4xl font-extrabold">Quiz results</h1>
-            <p className="muted text-sm mt-2">Scores from your submitted attempts, saved to your account.</p>
+            <p className="muted text-sm mt-2">Scores from your submitted attempts, saved on this device.</p>
           </div>
         </div>
 
-        {attempts.length === 0 ? (
+        {attempts === null ? null : attempts.length === 0 ? (
           <section className="panel p-6 sm:p-8 text-center">
             <h2 className="font-extrabold text-lg">No results yet</h2>
             <p className="muted text-sm mt-2">Complete a quiz and your score will appear here.</p>
@@ -48,25 +49,24 @@ export default async function Results() {
           </section>
         ) : (
           <div className="space-y-3">
-            {attempts.map((attempt) => {
-              const percentage = Math.round((attempt.score / attempt.total_questions) * 100);
+            {[...attempts].reverse().map((attempt, attemptIndex) => {
+              const percentage = Math.round((attempt.score / attempt.totalQuestions) * 100);
               return (
-                <article key={attempt.id} className="panel p-4 sm:p-5">
+                <article key={attemptIndex} className="panel p-4 sm:p-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="min-w-0">
                       <h2 className="font-extrabold text-base sm:text-lg break-words">
-                        {quizTitles.get(attempt.quiz_id) ?? "Quiz"}
+                        {quizTitles.get(attempt.quizId) ?? "Quiz"}
                       </h2>
                       <p className="text-xs muted mt-1">
-                        Attempt {attempt.attempt_number} of 3 ·{" "}
-                        <time dateTime={attempt.created_at}>
-                          {new Date(attempt.created_at).toLocaleString()}
+                        <time dateTime={attempt.createdAt}>
+                          {new Date(attempt.createdAt).toLocaleString()}
                         </time>
                       </p>
                     </div>
                     <div className="flex items-baseline gap-2 sm:text-right shrink-0">
                       <span className="text-2xl font-extrabold text-[#276247]">
-                        {attempt.score}/{attempt.total_questions}
+                        {attempt.score}/{attempt.totalQuestions}
                       </span>
                       <span className="text-sm font-bold muted">{percentage}%</span>
                     </div>

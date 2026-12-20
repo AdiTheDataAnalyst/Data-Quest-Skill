@@ -1,21 +1,24 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
-import { QuizTrackingNotice } from "@/components/quiz-tracking-notice";
-import { createClient } from "@/lib/supabase/server";
 import { mixedQuizzes } from "@/lib/mixed-quizzes";
 
-export const dynamic = "force-dynamic";
+type SavedAttempt = { quizId: string; score: number; totalQuestions: number; createdAt: string };
 
-export default async function MixedExam() {
-  const supabase = await createClient();
-  const { data: attempts, error } = await supabase
-    .from("quiz_attempts")
-    .select("quiz_id, attempt_number")
-    .order("attempt_number", { ascending: true });
+export default function MixedExam() {
+  const [attempts, setAttempts] = useState<SavedAttempt[]>([]);
+  const [ready, setReady] = useState(false);
 
-  if (error) {
-    return <QuizTrackingNotice detail={error.message} />;
-  }
+  useEffect(() => {
+    try {
+      setAttempts(JSON.parse(window.localStorage.getItem("dq-quiz-attempts") ?? "[]") as SavedAttempt[]);
+    } catch {
+      setAttempts([]);
+    }
+    setReady(true);
+  }, []);
 
   return (
     <main className="min-h-screen py-6 sm:py-10">
@@ -29,13 +32,13 @@ export default async function MixedExam() {
 
         <div className="mb-7">
           <div className="text-xs font-extrabold tracking-widest uppercase text-[#397653] mb-2">Mixed assessments</div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold">Choose a 50-question quiz</h1>
-          <p className="muted text-sm mt-2">Each quiz has a different question set. You can submit each one up to 3 times.</p>
+          <h1 className="text-3xl sm:text-4xl font-extrabold">Choose a 50-mark quiz</h1>
+          <p className="muted text-sm mt-2">Each quiz is 50 marks with 60 minutes. You can submit each one up to 3 times.</p>
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {mixedQuizzes.map((quiz) => {
-            const used = attempts.filter((attempt) => attempt.quiz_id === quiz.id).length;
+            const used = ready ? attempts.filter((attempt) => attempt.quizId === quiz.id).length : 0;
             const remaining = Math.max(0, 3 - used);
             const card = (
               <>
@@ -48,7 +51,7 @@ export default async function MixedExam() {
                   </span>
                 </div>
                 <h2 className="font-extrabold text-lg mt-4">{quiz.title}</h2>
-                <p className="text-sm muted mt-1">50 unique mixed questions · 50 marks</p>
+                <p className="text-sm muted mt-1">50 unique mixed questions · 50 marks · 60 minutes</p>
                 <div className="flex items-center justify-between text-sm font-bold text-[#276247] mt-5">
                   <span>{used}/3 attempts used</span>
                   {remaining > 0 && <ArrowRight size={17} />}
