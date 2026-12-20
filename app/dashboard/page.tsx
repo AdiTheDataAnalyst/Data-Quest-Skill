@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpenCheck, ChartNoAxesColumnIncreasing, Coins, Flame, Medal, Sparkles, Trophy } from "lucide-react";
 import { subjects } from "@/lib/questions";
+import { topicSeries } from "@/lib/topic-series";
 import {
   assignDailyChallenge,
   COINS_PER_QUIZ,
@@ -178,6 +179,33 @@ export default function Dashboard() {
           </div>
           <span className="btn btn-primary shrink-0">Choose a quiz <ArrowRight size={17} /></span>
         </Link>
+
+        <div className="mb-5">
+          <h2 className="text-xl font-extrabold">Dedicated topic series</h2>
+          <p className="muted text-xs mt-1">Beginner, Intermediate, Advance and Expert · 20 questions per topic · 10 minutes each.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          {topicSeries.map((series) => (
+            <Link
+              href={`/exam/series/${series.id}`}
+              key={series.id}
+              className="panel p-5 hover:shadow-md transition-shadow"
+            >
+              <div className="flex justify-between items-start gap-3">
+                <div className="h-11 w-11 rounded-xl bg-[#eaf3ed] text-[#276247] flex items-center justify-center font-extrabold">
+                  {series.short}
+                </div>
+                <span className="text-xs muted text-right">{series.topics.length} topics</span>
+              </div>
+              <h3 className="font-extrabold text-lg mt-4">{series.name} series</h3>
+              <p className="text-xs muted mt-1 min-h-9 leading-5">{series.description}</p>
+              <div className="mt-5 flex justify-between items-center text-sm font-bold text-[#276247]">
+                <span>Choose level & topic</span>
+                <ArrowRight size={17} />
+              </div>
+            </Link>
+          ))}
+        </div>
 
         <div className="mb-5">
           <h2 className="text-xl font-extrabold">Subject practice</h2>

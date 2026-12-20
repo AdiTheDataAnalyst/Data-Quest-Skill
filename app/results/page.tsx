@@ -5,11 +5,20 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Medal } from "lucide-react";
 import { mixedQuizzes } from "@/lib/mixed-quizzes";
 import { subjects } from "@/lib/questions";
+import { topicSeries } from "@/lib/topic-series";
 import { readSavedAttempts, type SavedAttempt } from "@/lib/gamification";
 
 const quizTitles = new Map<string, string>([
   ...mixedQuizzes.map((quiz) => [quiz.id, quiz.title] as const),
   ...subjects.map((subject) => [`subject:${subject.id}`, `${subject.name} practice`] as const),
+  ...topicSeries.flatMap((series) =>
+    series.topics.flatMap((topic) =>
+      ["beginner", "intermediate", "advance", "expert"].map(
+        (difficulty) =>
+          [`${series.id}:${topic.name}:${difficulty}`, `${series.name} · ${topic.name} · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`] as const,
+      ),
+    ),
+  ),
 ]);
 
 export default function Results() {
