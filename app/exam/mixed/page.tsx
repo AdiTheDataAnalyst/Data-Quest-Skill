@@ -4,19 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesColumnIncreasing } from "lucide-react";
 import { mixedQuizzes } from "@/lib/mixed-quizzes";
-
-type SavedAttempt = { quizId: string; score: number; totalQuestions: number; createdAt: string };
+import { MAX_QUIZ_ATTEMPTS, readSavedAttempts, type SavedAttempt } from "@/lib/gamification";
 
 export default function MixedExam() {
   const [attempts, setAttempts] = useState<SavedAttempt[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      setAttempts(JSON.parse(window.localStorage.getItem("dq-quiz-attempts") ?? "[]") as SavedAttempt[]);
-    } catch {
-      setAttempts([]);
-    }
+    setAttempts(readSavedAttempts());
     setReady(true);
   }, []);
 
@@ -39,7 +34,7 @@ export default function MixedExam() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {mixedQuizzes.map((quiz) => {
             const used = ready ? attempts.filter((attempt) => attempt.quizId === quiz.id).length : 0;
-            const remaining = Math.max(0, 3 - used);
+            const remaining = Math.max(0, MAX_QUIZ_ATTEMPTS - used);
             const card = (
               <>
                 <div className="flex items-start justify-between gap-3">

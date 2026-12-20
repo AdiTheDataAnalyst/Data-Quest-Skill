@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Medal } from "lucide-react";
 import { mixedQuizzes } from "@/lib/mixed-quizzes";
 import { subjects } from "@/lib/questions";
-
-type SavedAttempt = { quizId: string; score: number; totalQuestions: number; createdAt: string };
+import { readSavedAttempts, type SavedAttempt } from "@/lib/gamification";
 
 const quizTitles = new Map<string, string>([
   ...mixedQuizzes.map((quiz) => [quiz.id, quiz.title] as const),
@@ -17,11 +16,7 @@ export default function Results() {
   const [attempts, setAttempts] = useState<SavedAttempt[] | null>(null);
 
   useEffect(() => {
-    try {
-      setAttempts(JSON.parse(window.localStorage.getItem("dq-quiz-attempts") ?? "[]") as SavedAttempt[]);
-    } catch {
-      setAttempts([]);
-    }
+    setAttempts(readSavedAttempts());
   }, []);
 
   return (

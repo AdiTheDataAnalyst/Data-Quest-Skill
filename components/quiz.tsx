@@ -2,36 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, Flag, Timer, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Coins, Flag, Sparkles, Timer, TriangleAlert, Trophy } from "lucide-react";
 import type { Question } from "@/lib/questions";
+import {
+  getGameProfile,
+  getPostQuizMotivation,
+  getQuizAttemptCounts,
+  MAX_QUIZ_ATTEMPTS,
+  readSavedAttempts,
+  recordQuizAttempt,
+  type TrophyProgress,
+} from "@/lib/gamification";
 
 type QuizQuestion = Question;
 
-const ATTEMPT_LIMIT = 3;
+const ATTEMPT_LIMIT = MAX_QUIZ_ATTEMPTS;
 const MAX_TAB_SWITCHES = 2;
 
 function loadAttempts(): Record<string, number> {
-  try {
-    const raw = window.localStorage.getItem("dq-quiz-attempts");
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as { quizId: string }[];
-    const counts: Record<string, number> = {};
-    for (const attempt of parsed) counts[attempt.quizId] = (counts[attempt.quizId] ?? 0) + 1;
-    return counts;
-  } catch {
-    return {};
-  }
-}
-
-function saveAttempt(quizId: string, score: number, total: number) {
-  let attempts: unknown[] = [];
-  try {
-    attempts = JSON.parse(window.localStorage.getItem("dq-quiz-attempts") ?? "[]") as unknown[];
-  } catch {
-    attempts = [];
-  }
-  attempts.push({ quizId, score, totalQuestions: total, createdAt: new Date().toISOString() });
-  window.localStorage.setItem("dq-quiz-attempts", JSON.stringify(attempts));
+  return getQuizAttemptCounts(readSavedAttempts());
 }
 
 function formatTime(totalSeconds: number) {
@@ -39,6 +28,16 @@ function formatTime(totalSeconds: number) {
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
+
+type QuizCompletion = {
+  coinsEarned: number;
+  xpEarned: number;
+  level: number;
+  dailyChallengeCompleted: boolean;
+  leveledUp: boolean;
+  newlyUnlockedTrophies: TrophyProgress[];
+  motivation: string;
+};
 
 export function Quiz({
   subject,
@@ -55,6 +54,8 @@ export function Quiz({
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [completion, setCompletion] = useState<QuizCompletion | null>(null);
+  const [completionError, setCompletionError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState(durationMinutes * 60);
   const [attemptsUsed, setAttemptsUsed] = useState<number | null>(null);
   const [tabSwitches, setTabSwitches] = useState(0);
@@ -84,7 +85,28 @@ export function Quiz({
       0,
     );
     const used = attemptsUsedRef.current;
-    saveAttempt(quizId, score, questions.length);
+    try {
+      const now = new Date();
+      const recorded = recordQuizAttempt(quizId, score, questions.length, now);
+      const previousProfile = getGameProfile(recorded.previousAttempts, now);
+      const profile = getGameProfile(recorded.attempts, now);
+      const previouslyUnlocked = new Set(
+        previousProfile.trophies.filter((trophy) => trophy.unlocked).map((trophy) => trophy.id),
+      );
+      setCompletion({
+        coinsEarned: recorded.attempt.coinsEarned ?? 0,
+        xpEarned: recorded.attempt.xpEarned ?? 0,
+        level: profile.level,
+        dailyChallengeCompleted: recorded.attempt.dailyChallengeCompleted ?? false,
+        leveledUp: profile.level > previousProfile.level,
+        newlyUnlockedTrophies: profile.trophies.filter(
+          (trophy) => trophy.unlocked && !previouslyUnlocked.has(trophy.id),
+        ),
+        motivation: getPostQuizMotivation(profile),
+      });
+    } catch {
+      setCompletionError("Your score is ready, but quiz progress could not be saved in this browser.");
+    }
     attemptsUsedRef.current = used + 1;
     setAttemptsUsed(used + 1);
     setSubmitted(true);
@@ -206,7 +228,7 @@ export function Quiz({
             Exam completed
           </div>
           <h1 className="text-3xl font-extrabold mt-2">Your result</h1>
-          <p className="muted text-sm mt-2">Attempt {attemptsUsed} of 3 · saved to your results</p>
+          <p className="muted text-sm mt-2">{completionError ? "Score calculated · progress could not be saved" : `Attempt ${attemptsUsed} of ${ATTEMPT_LIMIT} · saved to your results`}</p>
           <div className="text-5xl font-extrabold text-[#276247] mt-5">
             {score}/{questions.length}
           </div>
@@ -225,6 +247,45 @@ export function Quiz({
               <div className="text-xs muted">Unanswered</div>
             </div>
           </div>
+          {completion && (
+            <section className="rounded-2xl bg-[#eff8f1] p-5 mt-6 text-left">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-white p-3">
+                  <div className="inline-flex items-center gap-2 text-xl font-extrabold text-[#276247]">
+                    <Coins size={19} /> +{completion.coinsEarned}
+                  </div>
+                  <div className="text-xs muted">Coins earned</div>
+                </div>
+                <div className="rounded-xl bg-white p-3">
+                  <div className="inline-flex items-center gap-2 text-xl font-extrabold text-[#276247]">
+                    <Sparkles size={19} /> +{completion.xpEarned} XP
+                  </div>
+                  <div className="text-xs muted">Experience earned</div>
+                </div>
+              </div>
+              {completion.leveledUp && (
+                <p className="font-extrabold text-[#276247] mt-4">Level up! You reached Level {completion.level}.</p>
+              )}
+              {completion.dailyChallengeCompleted && (
+                <p className="font-bold text-[#276247] mt-4">Daily challenge complete — great work!</p>
+              )}
+              {completion.newlyUnlockedTrophies.length > 0 && (
+                <div className="mt-4">
+                  {completion.newlyUnlockedTrophies.map((trophy) => (
+                    <p key={trophy.id} className="inline-flex items-center gap-2 font-bold text-[#276247] mr-3">
+                      <Trophy size={17} /> Trophy unlocked: {trophy.title}
+                    </p>
+                  ))}
+                </div>
+              )}
+              <p className="font-extrabold mt-4">{completion.motivation}</p>
+            </section>
+          )}
+          {completionError && (
+            <p role="alert" className="text-sm text-amber-900 bg-amber-50 rounded-xl p-4 mt-6">
+              {completionError}
+            </p>
+          )}
         </div>
 
         <h2 className="font-extrabold text-xl mt-9 mb-4">Answer review</h2>
